@@ -8,7 +8,7 @@ const SAFE_LENGTH = [/^\d+(\.\d+)?(px|%|em|rem)?$/, /^auto$/];
 /** 서버에서 미리 sanitize → AI 크롤러가 본문 전체를 읽을 수 있음 */
 export function sanitizePostHtml(html: string): string {
   return sanitizeHtml(html, {
-    allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img', 'iframe', 'h1', 'h2', 'h3', 'u', 'span']),
+    allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img', 'iframe', 'h1', 'h2', 'h3', 'u', 'span', 'mark']),
     allowedAttributes: {
       ...sanitizeHtml.defaults.allowedAttributes,
       img: ['src', 'alt', 'width', 'height', 'style', 'class'],
@@ -60,9 +60,12 @@ export function sanitizePostHtml(html: string): string {
   });
 }
 
-/** H2가 '?'로 끝나면 질문, 바로 뒤 첫 문단을 답으로 보고 FAQ를 뽑는다. */
+/**
+ * H2가 '?'로 끝나면 질문으로 보고 FAQ를 뽑는다.
+ * 답: 그 절(다음 H2 전까지)에 형광 강조(<mark>) 문단이 있으면 그 문단, 없으면 첫 문단(10자 초과).
+ */
 export function extractFaq(html: string): { q: string; a: string }[] {
-  const blocks: { type: 'h2' | 'p'; text: string; index: number }[] = [];
+  const blocks: { type: 'h2' | 'p'; text: string; index: number; hasMark?: boolean }[] = [];
   const strip = (s: string) => s.replace(/<[^>]+>/g, '').trim();
   for (const m of html.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/gi)) {
     const text = strip(m[1]);
@@ -70,19 +73,21 @@ export function extractFaq(html: string): { q: string; a: string }[] {
   }
   for (const m of html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)) {
     const text = strip(m[1]);
-    if (text) blocks.push({ type: 'p', text, index: m.index ?? 0 });
+    if (text) blocks.push({ type: 'p', text, index: m.index ?? 0, hasMark: /<mark[\s>]/i.test(m[1]) });
   }
   blocks.sort((a, b) => a.index - b.index);
 
   const faqs: { q: string; a: string }[] = [];
   blocks.forEach((b, i) => {
     if (b.type !== 'h2' || !b.text.endsWith('?')) return;
+    let first: string | undefined;
+    let marked: string | undefined;
     for (let j = i + 1; j < blocks.length && blocks[j].type !== 'h2'; j++) {
-      if (blocks[j].text.length > 10) {
-        faqs.push({ q: b.text, a: blocks[j].text });
-        break;
-      }
+      if (blocks[j].hasMark) { marked = blocks[j].text; break; }
+      if (!first && blocks[j].text.length > 10) first = blocks[j].text;
     }
+    const answer = marked ?? first;
+    if (answer) faqs.push({ q: b.text, a: answer });
   });
   return faqs;
 }

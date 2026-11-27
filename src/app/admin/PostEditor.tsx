@@ -9,6 +9,7 @@ import TextAlign from '@tiptap/extension-text-align';
 import Color from '@tiptap/extension-color';
 import { TextStyle } from '@tiptap/extension-text-style';
 import Underline from '@tiptap/extension-underline';
+import Highlight from '@tiptap/extension-highlight';
 import Youtube from '@tiptap/extension-youtube';
 import { Table } from '@tiptap/extension-table';
 import TableRow from '@tiptap/extension-table-row';
@@ -72,6 +73,7 @@ function Toolbar({ editor, onImage, uploading }: { editor: Editor | null; onImag
       <Btn title="굵게" onClick={() => c().toggleBold().run()} active={editor.isActive('bold')}><b>B</b></Btn>
       <Btn title="기울임" onClick={() => c().toggleItalic().run()} active={editor.isActive('italic')}><i>I</i></Btn>
       <Btn title="밑줄" onClick={() => c().toggleUnderline().run()} active={editor.isActive('underline')}><u>U</u></Btn>
+      <Btn title="형광 강조 (핵심 문장 · 질문형 H2 절에서는 이 문단이 FAQ 답이 됩니다)" onClick={() => c().toggleHighlight().run()} active={editor.isActive('highlight')}><mark>형광</mark></Btn>
       <Btn title="인용" onClick={() => c().toggleBlockquote().run()} active={editor.isActive('blockquote')}>❝</Btn>
       <span className="mx-1 w-px bg-gray-300" />
       <Btn title="왼쪽 정렬" onClick={() => c().setTextAlign('left').run()} active={editor.isActive({ textAlign: 'left' })}>≡←</Btn>
@@ -119,6 +121,7 @@ export default function PostEditor({ initial }: { initial?: Post }) {
     extensions: [
       StarterKit.configure({ link: false, underline: false }),
       Underline,
+      Highlight,
       TextStyle,
       Color,
       Image.configure({ inline: false, allowBase64: false, HTMLAttributes: { class: 'editor-image' } }),
@@ -271,7 +274,7 @@ export default function PostEditor({ initial }: { initial?: Post }) {
 
         <div>
           <span className="mb-1 block text-sm font-bold text-gray-700">본문</span>
-          <p className="mb-2 text-xs text-gray-500">💡 H2 제목을 &quot;?&quot;로 끝내고 바로 아래 문단에 답을 쓰면 FAQ로 검색엔진에 표시될 수 있어요.</p>
+          <p className="mb-2 text-xs text-gray-500">💡 H2 제목을 &quot;?&quot;로 끝내고 바로 아래 문단에 답을 쓰면 FAQ로 검색엔진에 표시될 수 있어요. 그 절에 형광 강조 문장이 있으면 그 문단이 답이 됩니다.</p>
           {uploading && <p className="mb-2 rounded bg-blue-50 px-3 py-2 text-sm text-brand-primary">이미지 업로드 중…</p>}
           <Toolbar editor={editor} onImage={insertImage} uploading={uploading} />
           <div className="rounded-b-xl border border-gray-300">
