@@ -31,7 +31,21 @@ export async function POST(request: Request) {
     .filter((p): p is string => typeof p === 'string' && p.startsWith('/') && !p.startsWith('//') && p.length < 300)
     .slice(0, MAX_PATHS);
 
-  const targets = new Set(['/', '/sitemap.xml', '/rss.xml', ...valid]);
+  // 한글 주소는 캐시에 퍼센트 인코딩된 모양으로 저장될 수 있어 두 모양을 모두 지운다
+  const targets = new Set<string>();
+  for (const p of ['/', '/sitemap.xml', '/rss.xml', ...valid]) {
+    const decoded = safeDecodeURI(p);
+    targets.add(decoded);
+    targets.add(encodeURI(decoded)); // 한 번 푼 뒤 인코딩 → 이중 인코딩(%25…) 방지
+  }
   for (const p of targets) revalidatePath(p);
   return Response.json({ revalidated: [...targets] });
+}
+
+function safeDecodeURI(p: string): string {
+  try {
+    return decodeURI(p);
+  } catch {
+    return p;
+  }
 }
