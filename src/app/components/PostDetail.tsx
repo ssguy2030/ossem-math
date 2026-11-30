@@ -52,9 +52,9 @@ export default function PostDetail({
   const path = postPath(post);
   const html = sanitizePostHtml(post.content);
   const faqs = extractFaq(html);
-  const updated = post.updated_at.slice(0, 10);
-  // 등록 후 실제로 수정된 글만 "최종 수정" 표시 (과거 날짜로 옮겨 온 글이 오늘 수정된 것처럼 보이지 않게)
-  const showUpdated = updated > post.published_at && updated > post.created_at.slice(0, 10);
+  // 수정일 = 마지막 저장일(한국 시간). 발행일보다 빠르면(발행일을 뒤로 잡은 글) 발행일로 맞춘다.
+  const savedKst = new Date(new Date(post.updated_at).getTime() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  const updated = savedKst > post.published_at ? savedKst : post.published_at;
   // 후기는 정확한 받은 날짜를 알 수 없어 날짜를 표시하지 않는다 (화면·구조화 데이터 모두)
   const showDate = post.type !== 'review';
 
@@ -96,12 +96,8 @@ export default function PostDetail({
             {showDate ? (
               <p>
                 오쌤 · <time dateTime={post.published_at}>{formatDate(post.published_at)}</time>
-                {showUpdated && (
-                  <>
-                    {' · 최종 수정 '}
-                    <time dateTime={updated}>{formatDate(updated)}</time>
-                  </>
-                )}
+                {' · 수정일 '}
+                <time dateTime={updated}>{formatDate(updated)}</time>
               </p>
             ) : (
               <p>오쌤수학 학부모 후기</p>
