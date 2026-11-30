@@ -1,7 +1,7 @@
 import { notFound, permanentRedirect } from 'next/navigation';
 import PostDetail, { postMetadata } from '../../../../components/PostDetail';
 import { getCategory } from '../../../../lib/categories';
-import { decodeSlug, getPost, postPath } from '../../../../lib/posts';
+import { decodeSlug, getPost, listRelatedColumns, postPath } from '../../../../lib/posts';
 
 export const revalidate = 3600;
 // 빈 목록 → 첫 방문 시 생성 후 캐시(ISR). 저장 시 /api/revalidate 로 즉시 갱신.
@@ -30,6 +30,7 @@ export default async function ColumnDetailPage({ params }: Props) {
     if (moved) permanentRedirect(encodeURI(postPath(moved)));
   }
   if (!cat) notFound();
+  const related = post ? await listRelatedColumns(post) : [];
   return (
     <PostDetail
       post={post}
@@ -39,6 +40,7 @@ export default async function ColumnDetailPage({ params }: Props) {
       ]}
       backHref={`/news/column/${cat.slug}`}
       badge={cat.name}
+      related={related}
     />
   );
 }

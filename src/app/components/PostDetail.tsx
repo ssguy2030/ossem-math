@@ -2,11 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { extractFaq, htmlToText, sanitizePostHtml } from '../lib/html';
-import { formatDate, postPath, type Post } from '../lib/posts';
+import { formatDate, postPath, type Post, type PostSummary } from '../lib/posts';
 import { academyRef, breadcrumb, faqPage } from '../lib/schema';
 import { ACADEMY, BRAND, absUrl } from '../lib/site';
 import AdminEditButton from './AdminEditButton';
 import ContactCta from './ContactCta';
+import { PostCards } from './PostCards';
 import JsonLd from './JsonLd';
 
 export function postMetadata(post: Post | null, fallbackTitle: string): Metadata {
@@ -37,11 +38,14 @@ export default function PostDetail({
   crumbs,
   backHref,
   badge,
+  related = [],
 }: {
   post: Post | null;
   crumbs: [string, string][];
   backHref: string;
   badge?: string;
+  /** 본문 아래 「함께 읽으면 좋은 글」 (칼럼만) */
+  related?: PostSummary[];
 }) {
   if (!post) notFound();
 
@@ -110,6 +114,13 @@ export default function PostDetail({
           className={`prose max-w-none ${post.type === 'review' ? 'review-body' : ''}`}
           dangerouslySetInnerHTML={{ __html: html }}
         />
+
+        {related.length > 0 && (
+          <section className="mt-12" aria-labelledby="related-heading">
+            <h2 id="related-heading" className="text-xl font-bold text-gray-900 mb-4">함께 읽으면 좋은 글</h2>
+            <PostCards posts={related} />
+          </section>
+        )}
 
         <div className="mt-12 pt-6 border-t border-gray-200">
           <Link href={backHref} className="font-medium text-brand-primary hover:underline">← 목록으로</Link>

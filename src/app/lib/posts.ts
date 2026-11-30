@@ -78,6 +78,21 @@ export async function getPost(type: PostType, slug: string, category?: string): 
   return (data as Post | null) ?? null;
 }
 
+/**
+ * 칼럼 하단 「함께 읽으면 좋은 글」 — 같은 카테고리 목록 순서에서 바로 앞·뒤 글 1개씩.
+ * 맨 앞(최신) 글이면 그다음 2개, 맨 뒤 글이면 그 앞 2개.
+ */
+export async function listRelatedColumns(post: Pick<PostSummary, 'id' | 'category'>, count = 2): Promise<PostSummary[]> {
+  if (!post.category) return [];
+  const same = await listPosts('column', { category: post.category });
+  const i = same.findIndex((p) => p.id === post.id);
+  if (i === -1) return same.slice(0, count);
+  const newer = same[i - 1];
+  const older = same[i + 1];
+  if (newer && older) return [older, newer];
+  return newer ? same.slice(Math.max(0, i - count), i) : same.slice(i + 1, i + 1 + count);
+}
+
 /** sitemap·RSS 용 — 공개된 전체 글 */
 export async function listAllPublished(): Promise<PostSummary[]> {
   if (!supabase) return [];
